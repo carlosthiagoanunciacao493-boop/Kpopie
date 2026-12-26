@@ -1,13 +1,323 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Kpopie</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}</style>
+<title>Kpopie</title>
+<meta name="claude:search" content="Protótipo navegável do Kpopie, um app para fãs de K-pop, em português. Feed, comunidade, pesquisa, photocards, calendário, playlists, perfil, mensagens e grupos, com temas lilás, rosa, escuro e personalizado.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Nunito:wght@400;600;800&display=swap">
+<style>
+/* layout: app de uma tela; topo, conteúdo rolável, barra com sete áreas */
+:root{--bg:#f6f0ff;--card:#fff;--fg:#3b2a55;--mut:#7d6c99;--ac:#8b5fd6;--soft:#ecdfff;--pink:#ffd9e8;--line:#e6d8fa;--on:#fff}
+:root[data-t=rosa]{--bg:#fff0f6;--card:#fff;--fg:#512a42;--mut:#94657f;--ac:#cc4f86;--soft:#ffe0ee;--pink:#eadcff;--line:#f8d5e5}
+:root[data-t=escuro]{--bg:#181222;--card:#241b33;--fg:#f1eaff;--mut:#b3a4cc;--ac:#b99aff;--soft:#362950;--pink:#4d2c48;--line:#3b2e55;--on:#1c1230;color-scheme:dark}
+*{box-sizing:border-box}html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font:15px/1.45 Nunito,system-ui,sans-serif}
+#app{height:100%;max-width:480px;margin:auto;display:flex;flex-direction:column;position:relative;overflow:hidden}
+header{display:flex;align-items:center;gap:8px;padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.logo{font:700 30px 'Dancing Script',cursive;color:var(--ac);margin-right:auto}
+main{flex:1;overflow-y:auto;padding-block:4px 24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+nav{display:grid;grid-template-columns:repeat(7,1fr);background:var(--card);border-top:1px solid var(--line);padding:4px 2px}
+nav button{background:none;border:0;padding:4px 0;color:var(--mut);font-size:clamp(8.5px,2.4vw,10.5px);display:flex;flex-direction:column;align-items:center;min-width:0;letter-spacing:-.2px}
+nav i{font-style:normal;font-size:19px;line-height:26px;width:36px;border-radius:13px}
+nav .on{color:var(--fg);font-weight:800}nav .on i{background:var(--soft)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 13px}
+button.p{background:var(--ac);border-color:var(--ac);color:var(--on);font-weight:800}
+button.on{background:var(--soft)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+input,select,textarea{width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 12px}
+input[type=checkbox]{width:auto}input[type=color]{height:40px;padding:3px}
+label{display:block;font-size:13px;color:var(--mut);margin-top:8px}
+h2{font-size:19px;margin:10px 0 8px}h3{font-size:15px;margin:0 0 2px}p{margin:6px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:13px;margin-bottom:12px;overflow-wrap:anywhere}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.grow{flex:1;min-width:0}
+.mut{color:var(--mut);font-size:12.5px}
+.av{width:40px;height:40px;border-radius:50%;background:var(--pink);display:grid;place-items:center;font-size:20px;flex:none}
+.cover{height:96px;border-radius:14px;background:linear-gradient(135deg,var(--soft),var(--pink));display:grid;place-items:center;font-size:34px;margin-bottom:8px}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;padding:2px}.tabs button{white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pc{aspect-ratio:2/3;border-radius:14px;border:3px solid var(--card);outline:1px solid var(--line);background:linear-gradient(160deg,var(--pink),var(--soft));display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:6px;text-align:center;font-size:12px;background-size:cover;background-position:center}
+.pc span{background:var(--card);border-radius:10px;padding:2px 6px;max-width:100%}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+.cal button{border:0;padding:6px 0;border-radius:11px}.cal .ev{background:var(--pink);font-weight:800}
+.sheet{position:absolute;inset:0;background:#1a0d3088;display:flex;align-items:flex-end;z-index:20}
+.sheet>div{background:var(--bg);width:100%;max-height:92%;overflow:auto;border-radius:24px 24px 0 0;padding:16px}
+.msg{max-width:82%;padding:8px 12px;border-radius:18px;background:var(--card);border:1px solid var(--line);margin:6px 0;overflow-wrap:anywhere}
+.me{margin-left:auto;background:var(--soft)}
+.toast{position:absolute;left:16px;right:16px;bottom:74px;background:var(--fg);color:var(--bg);padding:10px 14px;border-radius:14px;z-index:30}
+img{border-radius:14px;max-width:100%;display:block}
+</style>
 </head>
 <body>
-  <h1>Kpopie</h1>
-  <p>Em breve...</p>
+<div id="app"></div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const day=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)},iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),br=s=>s.split('-').reverse().join('/');
+const AR=[['LUNARIA','Grupo','🌙','Estrela Studio','2023','Grupo de cinco integrantes com som sonhador.',['Moonletter','Halfway Sky']],['Velvet Comet','Banda','☄️','Orbit House','2021','Banda de pop rock com quatro integrantes.',['Tail Light','Paper Orbit']],['MIRU','Solista','🎀','Peach Room','2024','Solista de pop e R&B.',['Ribbon','Soft Signal']],['PR1SMA','Grupo','💎','Glass Wave','2025','Grupo de dança e eletropop.',['Refract','Seven Colors']]];
+const FIRST={logado:false,tema:'lilas',cores:{ac:'#8b5fd6',bg:'#f6f0ff',card:'#ffffff'},u:{nome:'Sua conta',bio:'Fã de K-pop ♡',av:'🐰',capa:'⭐ 🎀 ⭐',moldura:'💜'},priv:true,pedidos:'Só quem eu sigo',notif:true,notifs:{curtidas:true,comentarios:true,compartilhamentos:true,eventos:true,mensagens:true},idioma:'Português',fav:['LUNARIA'],hide:[],blocked:[],
+posts:[{id:1,a:'bia.moon',av:'🌸',t:'Ouvindo Moonletter sem parar #LUNARIA',likes:24,liked:false,c:['Essa ponte é linda!']},{id:2,a:'ju_comet',av:'⭐',t:'Quem vai acompanhar o comeback da Velvet Comet? #comeback',likes:12,liked:false,c:[]}],
+cards:[{id:1,g:'LUNARIA',i:'Integrante A',e:'Moonletter',pasta:'Favoritos',fav:true,pub:false},{id:2,g:'MIRU',i:'MIRU',e:'Ribbon',pasta:'Solistas',fav:false,pub:false}],
+ev:[{d:day(2),t:'Comeback LUNARIA',k:'💿'},{d:day(6),t:'Aniversário de MIRU',k:'🎂'},{d:day(10),t:'Live da Velvet Comet',k:'🎤'}],
+pl:[{id:1,n:'Noite lilás',d:'Para estudar com calma',cap:'🌙',dono:'bia.moon',cat:'Calmas',pub:true,likes:40,liked:false,save:false,m:[{n:'Moonletter',l:''},{n:'Ribbon',l:''}],c:[]},{id:2,n:'Energia de comeback',d:'Para dançar',cap:'💎',dono:'ju_comet',cat:'Dança',pub:true,likes:71,liked:false,save:false,m:[{n:'Refract',l:''}],c:[]}],
+chats:[{n:'bia.moon',av:'🌸',un:1,fav:true,pin:false,wall:'',m:[{t:'Você viu o teaser? 💜',me:false,at:0}]},{n:'ju_comet',av:'⭐',un:0,fav:false,pin:false,wall:'',m:[{t:'Até o comeback!',me:false,at:0}]}],
+groups:[{n:'Lunarianas',d:'Fandom LUNARIA',cat:'Fandoms',modo:'Entrada livre',regras:'Respeito sempre. Sem rumores.',in:false,membros:128},{n:'Estudos e playlists',d:'Outros assuntos',cat:'Geral',modo:'Aprovação',regras:'Sem spam.',in:false,membros:34}]};
+let S=JSON.parse(JSON.stringify(FIRST));
+try{const x=JSON.parse(localStorage.getItem('kpopie2'));if(x)S=Object.assign(S,x)}catch(e){}
+let tab='inicio',sub=null,sh=null,q='',ftab='Todas',ptab='Em alta',pasta='Todas',cat='Todos',mes=new Date(),sel=iso(new Date()),ver='';
+const save=()=>{try{localStorage.setItem('kpopie2',JSON.stringify(S))}catch(e){toast('Sem espaço para salvar neste aparelho.')}};
+function toast(m){$('.toast')?.remove();const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=m;$('#app').append(d);setTimeout(()=>d.remove(),2800)}
+const B=(a,l,v='',c='')=>`<button type="button" class="${c}" data-a="${a}" data-v="${esc(v)}">${l}</button>`;
+const tabs=(a,list,cur)=>`<div class="tabs">${list.map(x=>B(a,x,x,x===cur?'on':'')).join('')}</div>`;
+const F=(n,l,v='',type='text',x='')=>`<label for="f_${n}">${l}</label><input id="f_${n}" name="${n}" type="${type}" value="${esc(v)}" ${x}>`;
+const Sel=(n,l,o,v)=>`<label for="f_${n}">${l}</label><select id="f_${n}" name="${n}">${o.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('')}</select>`;
+const Area=(n,l,v='')=>`<label for="f_${n}">${l}</label><textarea id="f_${n}" name="${n}" rows="3">${esc(v)}</textarea>`;
+const Form=(id,h,btn,v='')=>`<form data-f="${id}" data-v="${esc(v)}">${h}<p><button class="p">${btn}</button></p></form>`;
+const post=p=>`<article class="card"><div class="row"><div class="av">${p.av}</div><div class="grow"><h3>${esc(p.a)}</h3></div>${p.a!==S.u.nome?B('mod','⋯',p.a):B('delpost','Apagar',p.id)}</div><p>${esc(p.t)}</p>${p.img?`<img src="${p.img}" alt="Foto da publicação">`:''}<div class="row">${B('like',(p.liked?'💜 ':'🤍 ')+p.likes,p.id)}${B('coment','💬 '+p.c.length,p.id)}${B('share','↗ Compartilhar',p.t)}</div></article>`;
+const plc=p=>`<article class="card"><div class="row"><div class="av">${p.cap}</div><div class="grow"><h3>${esc(p.n)}</h3><div class="mut">${esc(p.dono)} ·${p.m.length} música(s) · ${p.pub?'pública':'privada'}</div></div>${B('pl','Abrir',p.id)}</div></article>`;
+const news=()=>AR.filter(a=>!S.hide.includes(a[0])).sort((a,b)=>S.fav.includes(b[0])-S.fav.includes(a[0])).slice(0,2).map((a,i)=>`<article class="card"><div class="cover">${a[2]}</div><h3>${a[0]} anuncia novidade de${a[6][0]}</h3><p>Exemplo de resumo de notícia sobre um lançamento.</p><div class="mut">${br(day(-i))} · Fonte: comunicado fictício de ${a[3]}</div></article>`).join('');
+const visible=()=>S.posts.filter(p=>!S.blocked.includes(p.a));
+const V={
+inicio:()=>`<div class="row"><h2 class="grow">Para você</h2>${B('feedcfg','Ajustar feed')}</div>${S.hide.includes('Publicações')?'':visible().slice(0,1).map(post).join('')}${S.hide.includes('Notícias')?'':news()}${S.hide.includes('Publicações')?'':visible().slice(1,3).map(post).join('')}${S.hide.includes('Vídeos')?'':'<article class="card"><div class="cover">▶️</div><h3>Bastidores do ensaio</h3><div class="mut">Vídeo de exemplo, sem reprodução no protótipo</div></article>'}${S.hide.includes('Playlists')?'':'<h2>Playlist recomendada</h2>'+S.pl.filter(p=>p.pub).slice(0,1).map(plc).join('')}`,
+comunidade:()=>`<div class="row">${B('novo','+ Publicar','','p')}${B('grupos','👥 Grupos')}</div><h2>Comunidade</h2><div class="tabs">${[...new Set(visible().flatMap(p=>p.t.match(/#[\p{L}\p{N}_]+/gu)\vert{}\vert{}[]))].map(h=>B('tag',esc(h),h,q===h?'on':'')).join('')}</div>${visible().filter(p=>!q.startsWith('#')||p.t.includes(q)).map(post).join('')||'<p>Nenhuma publicação ainda.</p>'}`,
+pesquisa:()=>{const l=AR.filter(a=>(cat==='Todos'||a[1]===cat)&&(a[0]+a[6]).toLowerCase().includes(q.startsWith('#')?'':q.toLowerCase()));return`<h2>Pesquisa Kpopie</h2>${Form('busca',F('q','Artista ou música',q.startsWith('#')?'':q),'Buscar')}${tabs('cat',['Todos','Grupo','Solista','Banda'],cat)}${l.map(a=>`<article class="card row"><div class="av">${a[2]}</div><div class="grow"><h3>${a[0]}</h3><div class="mut">${a[1]} · estreia ${a[4]}</div></div>${B('artista','Ver',a[0])}${B('fav',S.fav.includes(a[0])?'💜':'🤍',a[0])}</article>`).join('')\vert{}\vert{}'<p>Nada encontrado. Você pode sugerir o artista abaixo.</p>'}${B('sugerir','Sugerir artista')}<h2>Verificar informação</h2><div class="card">${Form('ver',Area('t','Cole um link ou escreva a afirmação'),'Enviar para revisão')}${ver}</div>`},
+photocards:()=>{const ps=['Todas',...new Set(S.cards.map(c=>c.pasta))];if(!ps.includes(pasta))pasta='Todas';return`<div class="row"><h2 class="grow">Photocards</h2>${B('novocard','+ Adicionar','','p')}</div>${tabs('pasta',ps,pasta)}<div class="grid">${S.cards.filter(c=>pasta==='Todas'\vert{}\vert{}c.pasta===pasta).map(c=>`<button type="button" class="pc" data-a="card" data-v="${c.id}" ${c.img?`style="background-image:url(${c.img})"`:''}><span>${c.fav?'💜 ':''}${esc(c.i)}<br>${esc(c.g)}</span></button>`).join('')}</div>`},
+calendario:()=>{const y=mes.getFullYear(),m=mes.getMonth(),first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate();let h=['D','S','T','Q','Q','S','S'].map(d=>`<b class="mut">${d}</b>`).join('')+'<span></span>'.repeat(first);for(let i=1;i<=n;i++){const d=iso(new Date(y,m,i));h+=B('dia',i,d,d===sel?'p':S.ev.some(e=>e.d===d)?'ev':'')}const ev=S.ev.filter(e=>e.d>=sel).sort((a,b)=>a.d.localeCompare(b.d));return`<div class="row">${B('mes','‹',-1)}<h2 class="grow" style="text-align:center">${mes.toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</h2>${B('mes','›',1)}</div><div class="card cal">${h}</div><div class="row"><h3 class="grow">A partir de ${br(sel)}</h3>${B('novoev','+ Lembrete','','p')}</div><p></p>${ev.map(e=>`<div class="card row"><div class="av">${e.k}</div><div class="grow"><h3>${esc(e.t)}</h3><div class="mut">${br(e.d)}</div></div></div>`).join('')||'<p>Sem eventos a partir deste dia.</p>'}`},
+playlists:()=>{let l=S.pl.filter(p=>p.pub);if(ptab==='Mais curtidas')l.sort((a,b)=>b.likes-a.likes);if(ptab==='Recomendadas')l=[...l].reverse();if(ptab==='Minhas')l=S.pl.filter(p=>p.dono===S.u.nome);if(ptab==='Salvas')l=S.pl.filter(p=>p.save);return`<div class="row"><h2 class="grow">Playlists</h2>${B('novapl','+ Criar','','p')}</div>${tabs('ptab',['Em alta','Recomendadas','Mais curtidas','Minhas','Salvas'],ptab)}${l.map(plc).join('')||'<p>Nada aqui ainda.</p>'}`},
+perfil:()=>`<div class="card"><div class="cover">${esc(S.u.capa)}</div><div class="row"><div class="av" style="border:3px solid var(--ac)">${S.u.av}</div><div class="grow"><h3>${esc(S.u.nome)}${S.u.moldura}</h3><div class="mut">${S.priv?'🔒 Perfil privado':'
+const chat=()=>S.chats.find(c=>c.n===sh.v),Pl=v=>S.pl.find(p=>p.id==v);
+const SH={
+feedcfg:()=>`<h2>Ajustar feed</h2>${['Publicações','Notícias','Vídeos','Playlists',...AR.map(a=>a[0])].map(x=>`<p class="row"><span class="grow">${x}</span>${B('hide',S.hide.includes(x)?'Oculto':'Visível',x,S.hide.includes(x)?'':'on')}</p>`).join('')}`,
+novo:()=>`<h2>Nova publicação</h2>${Form('post',Area('t','Texto (use #hashtags)')+'<label for="f_img">Foto ou GIF que você pode compartilhar</label><input id="f_img" name="img" type="file" accept="image/*">','Publicar')}`,
+coment:v=>{const p=S.posts.find(p=>p.id==v);return`<h2>Comentários</h2>${p.c.map(c=>`<div class="card">${esc(c)}</div>`).join('')||'<p>Seja a primeira pessoa a comentar.</p>'}${Form('coment',F('t','Seu comentário'),'Comentar',v)}`},
+mod:v=>`<h2>${esc(v)}</h2>${Form('denuncia',Sel('m','Motivo',['Assédio','Golpe ou spam','Exposição de dados','Conteúdo inadequado']),'Denunciar',v)}${B('block','Bloquear usuário',v)}`,
+artista:v=>{const a=AR.find(a=>a[0]===v);return`<div class="cover">${a[2]}</div><h2>${a[0]}</h2><p>${a[5]}</p><p class="mut">${a[1]} · ${a[3]} · estreia ${a[4]} · perfil fictício</p><h3>Discografia</h3><p>${a[6].join(' · ')}</p>${B('fav',S.fav.includes(v)?'💜 Favorito':'🤍 Favoritar',v)}`},
+sugerir:()=>`<h2>Sugerir artista</h2>${Form('sug',F('n','Nome artístico','','text','required')+F('l','Link oficial','','url'),'Enviar sugestão')}`,
+novocard:()=>`<h2>Novo photocard</h2>${Form('card',F('g','Grupo','','text','required')+F('i','Integrante','','text','required')+F('e','Álbum ou era')+F('pasta','Pasta','Minha coleção','text','required')+'<label for="f_img">Imagem que você tem autorização para usar</label><input id="f_img" name="img" type="file" accept="image/*">'+Sel('v','Quem pode ver',['Só eu','Público']),'Salvar')}`,
+card:v=>{const c=S.cards.find(c=>c.id==v);return`<h2>${esc(c.i)}</h2><p>${esc(c.g)} · ${esc(c.e||'sem era')} · pasta ${esc(c.pasta)}</p><div class="row">${B('cfav',c.fav?'💜 Favorito':'🤍 Favoritar',v)}${B('cpub',c.pub?'Público':'Privado',v)}${B('cdel','Excluir',v)}</div>`},
+novoev:()=>`<h2>Novo lembrete</h2>${Form('ev',F('t','Título','','text','required')+F('d','Data',sel,'date','required')+Sel('k','Tipo',['⏰ Lembrete','💿 Comeback','🎂 Aniversário','🎤 Evento']),'Salvar')}<p class="mut">No protótipo o lembrete não dispara notificação.</p>`,
+novapl:()=>`<h2>Nova playlist</h2>${Form('pl',F('n','Nome','','text','required')+F('d','Descrição')+Sel('cap','Capa',['🎀','🌙','💎','⭐','💜'])+F('cat','Categoria','Minhas favoritas')+Sel('v','Privacidade',['Privada','Pública']),'Criar')}`,
+pl:v=>{const p=Pl(v),mine=p.dono===S.u.nome;return`<div class="cover">${p.cap}</div><h2>${esc(p.n)}</h2><p>${esc(p.d)} <span class="mut">${esc(p.cat)}</span></p><div class="row">${B('plike',(p.liked?'💜 ':'🤍 ')+p.likes,v)}${B('psave',p.save?'Salva':'Salvar',v)}${p.pub?B('share','Compartilhar',p.n):''}${mine?B('ppub',p.pub?'Pública':'Privada',v)+B('pdel','Excluir',v):''}</div>${p.m.map((m,i)=>`<p class="row"><span class="grow">${i+1}. ${m.l?`<a href="${esc(m.l)}" target="_blank" rel="noopener">${esc(m.n)}</a>`:esc(m.n)}</span>${mine&&i?B('up','↑',v+':'+i):''}</p>`).join('')}${mine?Form('musica',F('n','Música','','text','required')+F('l','Link autorizado (https)','','url'),'Adicionar música',v):''}<h3>Comentários</h3>${p.c.map((c,i)=>`<div class="card">${esc(c.t)}${c.r.map(r=>`<p class="mut">↳ ${esc(r)}</p>`).join('')}<div class="row">${B('resp','Responder',v+':'+i)}${B('den','Denunciar')}</div></div>`).join('')}${Form('plc',F('t','Comentar','','text','required'),'Enviar',v)}`},
+resp:v=>`<h2>Responder</h2>${Form('resp',F('t','Resposta','','text','required'),'Enviar',v)}`,
+editar:()=>`<h2>Editar perfil</h2>${Form('perfil',F('nome','Nome de usuário',S.u.nome,'text','required maxlength="24"')+Area('bio','Biografia',S.u.bio)+Sel('av','Avatar',['🐰','🐱','🦊','🐻','🌸'],S.u.av)+Sel('capa','Capa com adesivos',['⭐ 🎀 ⭐','🌙 ✨ 🌙','💜 🎧 💜'],S.u.capa)+Sel('moldura','Enfeite',['💜','🎀','⭐','✨'],S.u.moldura),'Salvar')}`,
+config:()=>`<h2>Configurações</h2><h3>Aparência</h3><div class="row">${[['lilas','Lilás Aesthetic'],['rosa','Rosa Aesthetic'],['escuro','Modo escuro'],['custom','Personalizado']].map(t=>B('tema',t[1],t[0],S.tema===t[0]?'on':'')).join('')}</div>${S.tema==='custom'?Form('cores',F('ac','Cor de destaque',S.cores.ac,'color')+F('bg','Fundo',S.cores.bg,'color')+F('card','Cartões',S.cores.card,'color'),'Aplicar cores'):''}<h3>Privacidade e segurança</h3><p class="row"><span class="grow">Perfil privado</span>${B('priv',S.priv?'Ativado':'Desativado','',S.priv?'on':'')}</p>${Form('priv',Sel('p','Quem pode pedir para conversar',['Só quem eu sigo','Ninguém','Todos, como solicitação'],S.pedidos),'Salvar')}<h3>Notificações</h3><p>${B('notif',S.notif?'Ativadas':'Desativadas','',S.notif?'on':'')}</p>${['curtidas','comentarios','compartilhamentos','eventos','mensagens'].map(k=>`<p class="row"><span class="grow">${({curtidas:'Curtidas',comentarios:'Comentários',compartilhamentos:'Compartilhamentos',eventos:'Eventos e comebacks',mensagens:'Mensagens'})[k]}</span>${B('notifcat',S.notifs?.[k]?'Ativado':'Desativado',k,S.notifs?.[k]?'on':'')}</p>`).join('')}<h3>Bloqueados</h3><div class="row">${S.blocked.map(b=>B('unblock','Desbloquear '+esc(b),b)).join('')||'<span class="mut">Ninguém.</span>'}</div><h3>Idioma do aplicativo</h3>${Form('idioma',Sel('idioma','Idioma',['Português','English','Español'],S.idioma||'Português'),'Salvar idioma')}<h3>Login e senha</h3>${B('senha','Alterar senha')}<p class="mut">No protótipo, a alteração é apenas demonstrativa. A versão publicada precisará de autenticação segura.</p><h3>Central de ajuda</h3>${B('ajuda','Abrir central de ajuda')}<div class="row">${B('sair','Sair')}</div>`,
+grupos:()=>`<h2>Grupos</h2>${S.groups.map(g=>`<article class="card"><h3>${esc(g.n)}</h3><div class="mut">${esc(g.cat)} · ${esc(g.modo)} · ${g.membros} membros</div><p>${esc(g.d)}</p><p class="mut">${esc(g.regras)}</p>${B('join',g.in?'Sair do grupo':'Entrar',g.n,g.in?'':'p')}</article>`).join('')}`,
+msgs:()=>`<h2>Mensagens</h2>${S.chats.map(c=>`<article class="card row"><div class="av">${c.av}</div><div class="grow"><h3>${esc(c.n)}</h3><div class="mut">${esc(c.m.at(-1)?.t||'')}</div></div>${c.un?'<b>'+c.un+'</b>':''}${B('chat','Abrir',c.n)}</article>`).join('')}`,
+chat:()=>{const c=chat();if(!c)return'';c.un=0;save();return`<div class="row"><h2 class="grow">${esc(c.n)}</h2>${B('pin',c.pin?'Desafixar':'Fixar',c.n)}${B('cfav',c.fav?'★':'☆',c.n)}</div>${c.m.map(m=>`<div class="msg ${m.me?'me':''}">${esc(m.t)}</div>`).join('')}${Form('msg',F('t','Mensagem','','text','required'),'Enviar',c.n)}`},
+senha:()=>`<h2>Alterar senha</h2>${Form('senha',F('a','Senha atual','','password','required')+F('n','Nova senha','','password','minlength="6" required'),'Salvar')}`,
+ajuda:()=>`<h2>Central de ajuda</h2><p class="card">Protótipo local no navegador: os dados ficam salvos em <code>localStorage</code> neste aparelho.</p>`
+};
+
+function applyTheme(){
+  const r=document.documentElement;
+  if(S.tema==='custom'){
+    r.removeAttribute('data-t');
+    r.style.setProperty('--ac',S.cores.ac);
+    r.style.setProperty('--bg',S.cores.bg);
+    r.style.setProperty('--card',S.cores.card);
+  }else{
+    r.style.removeProperty('--ac');r.style.removeProperty('--bg');r.style.removeProperty('--card');
+    if(S.tema==='lilas')r.removeAttribute('data-t'); else r.setAttribute('data-t',S.tema);
+  }
+}
+
+const NAV=[['inicio','🏠','Início'],['comunidade','💬','Comunidade'],['pesquisa','🔍','Buscar'],['photocards','🃏','Cards'],['calendario','📅','Agenda'],['playlists','🎵','Playlists'],['perfil','💜','Perfil']];
+function render(){
+  applyTheme();
+  const un=S.chats.reduce((n,c)=>n+(c.un||0),0);
+  $('#app').innerHTML=`<header><span class="logo">Kpopie</span>${B('msgs','✉️'+(un?' '+un:''),'','on')}</header><main>${(V[tab]||V.inicio)()}</main><nav>${NAV.map(([k,ic,lb])=>`<button type="button" class="${tab===k?'on':''}" data-a="tab" data-v="${k}"><i>${ic}</i>${lb}</button>`).join('')}</nav>${sh?`<div class="sheet" data-a="close"><div>${B('close','✕ Fechar','','on')}${(SH[sh.k]||(()=>''))(sh.v)}</div></div>`:''}`;
+}
+
+$('#app').addEventListener('click',e=>{
+  if(e.target.dataset.a==='close'){sh=null;render();return}
+  const b=e.target.closest('button[data-a]');if(!b)return;
+  const a=b.dataset.a,v=b.dataset.v;
+  if(a==='tab'){tab=v;sh=null;render()}
+  else if(a==='close'){sh=null;render()}
+  else if(a==='msgs'){sh={k:'msgs'};render()}
+  else if(a==='chat'){sh={k:'chat',v};render()}
+  else if(a==='grupos'){sh={k:'grupos'};render()}
+  else if(a==='feedcfg'){sh={k:'feedcfg'};render()}
+  else if(a==='novo'){sh={k:'novo'};render()}
+  else if(a==='novocard'){sh={k:'novocard'};render()}
+  else if(a==='novoev'){sh={k:'novoev'};render()}
+  else if(a==='novapl'){sh={k:'novapl'};render()}
+  else if(a==='editar'){sh={k:'editar'};render()}
+  else if(a==='config'){sh={k:'config'};render()}
+  else if(a==='senha'){sh={k:'senha'};render()}
+  else if(a==='ajuda'){sh={k:'ajuda'};render()}
+  else if(a==='sugerir'){sh={k:'sugerir'};render()}
+  else if(a==='artista'){sh={k:'artista',v};render()}
+  else if(a==='card'){sh={k:'card',v};render()}
+  else if(a==='pl'){sh={k:'pl',v};render()}
+  else if(a==='coment'){sh={k:'coment',v};render()}
+  else if(a==='mod'){sh={k:'mod',v};render()}
+  else if(a==='resp'){sh={k:'resp',v};render()}
+  else if(a==='cat'){cat=v;render()}
+  else if(a==='pasta'){pasta=v;render()}
+  else if(a==='ptab'){ptab=v;render()}
+  else if(a==='tag'){q=q===v?'':v;render()}
+  else if(a==='dia'){sel=v;render()}
+  else if(a==='mes'){mes=new Date(mes.getFullYear(),mes.getMonth()+Number(v),1);render()}
+  else if(a==='like'){const p=S.posts.find(x=>x.id==v);if(p){p.liked=!p.liked;p.likes+=p.liked?1:-1;save();render()}}
+  else if(a==='delpost'){S.posts=S.posts.filter(x=>x.id!=v);save();render();toast('Publicação removida.')}
+  else if(a==='share'){navigator.clipboard?.writeText(v).catch(()=>{});toast('Copiado para compartilhar!')}
+  else if(a==='fav'){S.fav=S.fav.includes(v)?S.fav.filter(x=>x!==v):[...S.fav,v];save();render()}
+  else if(a==='hide'){S.hide=S.hide.includes(v)?S.hide.filter(x=>x!==v):[...S.hide,v];save();render()}
+  else if(a==='block'){if(!S.blocked.includes(v))S.blocked.push(v);sh=null;save();render();toast('Usuário bloqueado.')}
+  else if(a==='unblock'){S.blocked=S.blocked.filter(x=>x!==v);save();render()}
+  else if(a==='den'){toast('Denúncia registrada no protótipo.')}
+  else if(a==='cfav'){const c=S.cards.find(x=>x.id==v);if(c){c.fav=!c.fav;save();render()}}
+  else if(a==='cpub'){const c=S.cards.find(x=>x.id==v);if(c){c.pub=!c.pub;save();render()}}
+  else if(a==='cdel'){S.cards=S.cards.filter(x=>x.id!=v);sh=null;save();render()}
+  else if(a==='plike'){const p=Pl(v);if(p){p.liked=!p.liked;p.likes+=p.liked?1:-1;save();render()}}
+  else if(a==='psave'){const p=Pl(v);if(p){p.save=!p.save;save();render()}}
+  else if(a==='ppub'){const p=Pl(v);if(p){p.pub=!p.pub;save();render()}}
+  else if(a==='pdel'){S.pl=S.pl.filter(x=>x.id!=v);sh=null;save();render()}
+  else if(a==='up'){const[pid,i]=v.split(':').map(Number),p=Pl(pid);if(p&&i>0){[p.m[i-1],p.m[i]]=[p.m[i],p.m[i-1]];save();render()}}
+  else if(a==='join'){const g=S.groups.find(x=>x.n===v);if(g){g.in=!g.in;g.membros+=g.in?1:-1;save();render()}}
+  else if(a==='pin'){const c=chat();if(c){c.pin=!c.pin;save();render()}}
+  else if(a==='tema'){S.tema=v;save();render()}
+  else if(a==='priv'){S.priv=!S.priv;save();render()}
+  else if(a==='notif'){S.notif=!S.notif;save();render()}
+  else if(a==='notifcat'){S.notifs[v]=!S.notifs[v];save();render()}
+  else if(a==='sair'){localStorage.removeItem('kpopie2');S=JSON.parse(JSON.stringify(FIRST));sh=null;tab='inicio';render();toast('Sessão reiniciada.')}
+});
+
+$('#app').addEventListener('submit',e=>{
+const chat=()=>S.chats.find(c=>c.n===sh.v),Pl=v=>S.pl.find(p=>p.id==v);
+const SH={
+feedcfg:()=>`<h2>Ajustar feed</h2>${['Publicações','Notícias','Vídeos','Playlists',...AR.map(a=>a[0])].map(x=>`<p class="row"><span class="grow">${x}</span>${B('hide',S.hide.includes(x)?'Oculto':'Visível',x,S.hide.includes(x)?'':'on')}</p>`).join('')}`,
+novo:()=>`<h2>Nova publicação</h2>${Form('post',Area('t','Texto (use #hashtags)')+'<label for="f_img">Foto ou GIF que você pode compartilhar</label><input id="f_img" name="img" type="file" accept="image/*">','Publicar')}`,
+coment:v=>{const p=S.posts.find(p=>p.id==v);return`<h2>Comentários</h2>${p.c.map(c=>`<div class="card">${esc(c)}</div>`).join('')||'<p>Seja a primeira pessoa a comentar.</p>'}${Form('coment',F('t','Seu comentário'),'Comentar',v)}`},
+mod:v=>`<h2>${esc(v)}</h2>${Form('denuncia',Sel('m','Motivo',['Assédio','Golpe ou spam','Exposição de dados','Conteúdo inadequado']),'Denunciar',v)}${B('block','Bloquear usuário',v)}`,
+artista:v=>{const a=AR.find(a=>a[0]===v);return`<div class="cover">${a[2]}</div><h2>${a[0]}</h2><p>${a[5]}</p><p class="mut">${a[1]} · ${a[3]} · estreia ${a[4]} · perfil fictício</p><h3>Discografia</h3><p>${a[6].join(' · ')}</p>${B('fav',S.fav.includes(v)?'💜 Favorito':'🤍 Favoritar',v)}`},
+sugerir:()=>`<h2>Sugerir artista</h2>${Form('sug',F('n','Nome artístico','','text','required')+F('l','Link oficial','','url'),'Enviar sugestão')}`,
+novocard:()=>`<h2>Novo photocard</h2>${Form('card',F('g','Grupo','','text','required')+F('i','Integrante','','text','required')+F('e','Álbum ou era')+F('pasta','Pasta','Minha coleção','text','required')+'<label for="f_img">Imagem que você tem autorização para usar</label><input id="f_img" name="img" type="file" accept="image/*">'+Sel('v','Quem pode ver',['Só eu','Público']),'Salvar')}`,
+card:v=>{const c=S.cards.find(c=>c.id==v);return`<h2>${esc(c.i)}</h2><p>${esc(c.g)} · ${esc(c.e||'sem era')} · pasta ${esc(c.pasta)}</p><div class="row">${B('cfav',c.fav?'💜 Favorito':'🤍 Favoritar',v)}${B('cpub',c.pub?'Público':'Privado',v)}${B('cdel','Excluir',v)}</div>`},
+novoev:()=>`<h2>Novo lembrete</h2>${Form('ev',F('t','Título','','text','required')+F('d','Data',sel,'date','required')+Sel('k','Tipo',['⏰ Lembrete','💿 Comeback','🎂 Aniversário','🎤 Evento']),'Salvar')}<p class="mut">No protótipo o lembrete não dispara notificação.</p>`,
+novapl:()=>`<h2>Nova playlist</h2>${Form('pl',F('n','Nome','','text','required')+F('d','Descrição')+Sel('cap','Capa',['🎀','🌙','💎','⭐','💜'])+F('cat','Categoria','Minhas favoritas')+Sel('v','Privacidade',['Privada','Pública']),'Criar')}`,
+pl:v=>{const p=Pl(v),mine=p.dono===S.u.nome;return`<div class="cover">${p.cap}</div><h2>${esc(p.n)}</h2><p>${esc(p.d)} <span class="mut">${esc(p.cat)}</span></p><div class="row">${B('plike',(p.liked?'💜 ':'🤍 ')+p.likes,v)}${B('psave',p.save?'Salva':'Salvar',v)}${p.pub?B('share','Compartilhar',p.n):''}${mine?B('ppub',p.pub?'Pública':'Privada',v)+B('pdel','Excluir',v):''}</div>${p.m.map((m,i)=>`<p class="row"><span class="grow">${i+1}. ${m.l?`<a href="${esc(m.l)}" target="_blank" rel="noopener">${esc(m.n)}</a>`:esc(m.n)}</span>${mine&&i?B('up','↑',v+':'+i):''}</p>`).join('')}${mine?Form('musica',F('n','Música','','text','required')+F('l','Link autorizado (https)','','url'),'Adicionar música',v):''}<h3>Comentários</h3>${p.c.map((c,i)=>`<div class="card">${esc(c.t)}${c.r.map(r=>`<p class="mut">↳ ${esc(r)}</p>`).join('')}<div class="row">${B('resp','Responder',v+':'+i)}${B('den','Denunciar')}</div></div>`).join('')}${Form('plc',F('t','Comentar','','text','required'),'Enviar',v)}`},
+resp:v=>`<h2>Responder</h2>${Form('resp',F('t','Resposta','','text','required'),'Enviar',v)}`,
+editar:()=>`<h2>Editar perfil</h2>${Form('perfil',F('nome','Nome de usuário',S.u.nome,'text','required maxlength="24"')+Area('bio','Biografia',S.u.bio)+Sel('av','Avatar',['🐰','🐱','🦊','🐻','🌸'],S.u.av)+Sel('capa','Capa com adesivos',['⭐ 🎀 ⭐','🌙 ✨ 🌙','💜 🎧 💜'],S.u.capa)+Sel('moldura','Enfeite',['💜','🎀','⭐','✨'],S.u.moldura),'Salvar')}`,
+config:()=>`<h2>Configurações</h2><h3>Aparência</h3><div class="row">${[['lilas','Lilás Aesthetic'],['rosa','Rosa Aesthetic'],['escuro','Modo escuro'],['custom','Personalizado']].map(t=>B('tema',t[1],t[0],S.tema===t[0]?'on':'')).join('')}</div>${S.tema==='custom'?Form('cores',F('ac','Cor de destaque',S.cores.ac,'color')+F('bg','Fundo',S.cores.bg,'color')+F('card','Cartões',S.cores.card,'color'),'Aplicar cores'):''}<h3>Privacidade e segurança</h3><p class="row"><span class="grow">Perfil privado</span>${B('priv',S.priv?'Ativado':'Desativado','',S.priv?'on':'')}</p>${Form('priv',Sel('p','Quem pode pedir para conversar',['Só quem eu sigo','Ninguém','Todos, como solicitação'],S.pedidos),'Salvar')}<h3>Notificações</h3><p>${B('notif',S.notif?'Ativadas':'Desativadas','',S.notif?'on':'')}</p>${['curtidas','comentarios','compartilhamentos','eventos','mensagens'].map(k=>`<p class="row"><span class="grow">${({curtidas:'Curtidas',comentarios:'Comentários',compartilhamentos:'Compartilhamentos',eventos:'Eventos e comebacks',mensagens:'Mensagens'})[k]}</span>${B('notifcat',S.notifs?.[k]?'Ativado':'Desativado',k,S.notifs?.[k]?'on':'')}</p>`).join('')}<h3>Bloqueados</h3><div class="row">${S.blocked.map(b=>B('unblock','Desbloquear '+esc(b),b)).join('')||'<span class="mut">Ninguém.</span>'}</div><h3>Idioma do aplicativo</h3>${Form('idioma',Sel('idioma','Idioma',['Português','English','Español'],S.idioma||'Português'),'Salvar idioma')}<h3>Login e senha</h3>${B('senha','Alterar senha')}<p class="mut">No protótipo, a alteração é apenas demonstrativa. A versão publicada precisará de autenticação segura.</p><h3>Central de ajuda</h3>${B('ajuda','Abrir central de ajuda')}<div class="row">${B('sair','Sair')}</div>`,
+grupos:()=>`<h2>Grupos</h2>${S.groups.map(g=>`<article class="card"><h3>${esc(g.n)}</h3><div class="mut">${esc(g.cat)} · ${esc(g.modo)} · ${g.membros} membros</div><p>${esc(g.d)}</p><p class="mut">${esc(g.regras)}</p>${B('join',g.in?'Sair do grupo':'Entrar',g.n,g.in?'':'p')}</article>`).join('')}`,
+msgs:()=>`<h2>Mensagens</h2>${S.chats.map(c=>`<article class="card row"><div class="av">${c.av}</div><div class="grow"><h3>${esc(c.n)}</h3><div class="mut">${esc(c.m.at(-1)?.t||'')}</div></div>${c.un?'<b>'+c.un+'</b>':''}${B('chat','Abrir',c.n)}</article>`).join('')}`,
+chat:()=>{const c=chat();if(!c)return'';c.un=0;save();return`<div class="row"><h2 class="grow">${esc(c.n)}</h2>${B('pin',c.pin?'Desafixar':'Fixar',c.n)}${B('cfav',c.fav?'★':'☆',c.n)}</div>${c.m.map(m=>`<div class="msg ${m.me?'me':''}">${esc(m.t)}</div>`).join('')}${Form('msg',F('t','Mensagem','','text','required'),'Enviar',c.n)}`},
+senha:()=>`<h2>Alterar senha</h2>${Form('senha',F('a','Senha atual','','password','required')+F('n','Nova senha','','password','minlength="6" required'),'Salvar')}`,
+ajuda:()=>`<h2>Central de ajuda</h2><p class="card">Protótipo local no navegador: os dados ficam salvos em <code>localStorage</code> neste aparelho.</p>`
+};
+
+function applyTheme(){
+  const r=document.documentElement;
+  if(S.tema==='custom'){
+    r.removeAttribute('data-t');
+    r.style.setProperty('--ac',S.cores.ac);
+    r.style.setProperty('--bg',S.cores.bg);
+    r.style.setProperty('--card',S.cores.card);
+  }else{
+    r.style.removeProperty('--ac');r.style.removeProperty('--bg');r.style.removeProperty('--card');
+    if(S.tema==='lilas')r.removeAttribute('data-t'); else r.setAttribute('data-t',S.tema);
+  }
+}
+
+const NAV=[['inicio','🏠','Início'],['comunidade','💬','Comunidade'],['pesquisa','🔍','Buscar'],['photocards','🃏','Cards'],['calendario','📅','Agenda'],['playlists','🎵','Playlists'],['perfil','💜','Perfil']];
+function render(){
+  applyTheme();
+  const un=S.chats.reduce((n,c)=>n+(c.un||0),0);
+  $('#app').innerHTML=`<header><span class="logo">Kpopie</span>${B('msgs','✉️'+(un?' '+un:''),'','on')}</header><main>${(V[tab]||V.inicio)()}</main><nav>${NAV.map(([k,ic,lb])=>`<button type="button" class="${tab===k?'on':''}" data-a="tab" data-v="${k}"><i>${ic}</i>${lb}</button>`).join('')}</nav>${sh?`<div class="sheet" data-a="close"><div>${B('close','✕ Fechar','','on')}${(SH[sh.k]||(()=>''))(sh.v)}</div></div>`:''}`;
+}
+
+$('#app').addEventListener('click',e=>{
+  if(e.target.dataset.a==='close'){sh=null;render();return}
+  const b=e.target.closest('button[data-a]');if(!b)return;
+  const a=b.dataset.a,v=b.dataset.v;
+  if(a==='tab'){tab=v;sh=null;render()}
+  else if(a==='close'){sh=null;render()}
+  else if(a==='msgs'){sh={k:'msgs'};render()}
+  else if(a==='chat'){sh={k:'chat',v};render()}
+  else if(a==='grupos'){sh={k:'grupos'};render()}
+  else if(a==='feedcfg'){sh={k:'feedcfg'};render()}
+  else if(a==='novo'){sh={k:'novo'};render()}
+  else if(a==='novocard'){sh={k:'novocard'};render()}
+  else if(a==='novoev'){sh={k:'novoev'};render()}
+  else if(a==='novapl'){sh={k:'novapl'};render()}
+  else if(a==='editar'){sh={k:'editar'};render()}
+  else if(a==='config'){sh={k:'config'};render()}
+  else if(a==='senha'){sh={k:'senha'};render()}
+  else if(a==='ajuda'){sh={k:'ajuda'};render()}
+  else if(a==='sugerir'){sh={k:'sugerir'};render()}
+  else if(a==='artista'){sh={k:'artista',v};render()}
+  else if(a==='card'){sh={k:'card',v};render()}
+  else if(a==='pl'){sh={k:'pl',v};render()}
+  else if(a==='coment'){sh={k:'coment',v};render()}
+  else if(a==='mod'){sh={k:'mod',v};render()}
+  else if(a==='resp'){sh={k:'resp',v};render()}
+  else if(a==='cat'){cat=v;render()}
+  else if(a==='pasta'){pasta=v;render()}
+  else if(a==='ptab'){ptab=v;render()}
+  else if(a==='tag'){q=q===v?'':v;render()}
+  else if(a==='dia'){sel=v;render()}
+  else if(a==='mes'){mes=new Date(mes.getFullYear(),mes.getMonth()+Number(v),1);render()}
+  else if(a==='like'){const p=S.posts.find(x=>x.id==v);if(p){p.liked=!p.liked;p.likes+=p.liked?1:-1;save();render()}}
+  else if(a==='delpost'){S.posts=S.posts.filter(x=>x.id!=v);save();render();toast('Publicação removida.')}
+  else if(a==='share'){navigator.clipboard?.writeText(v).catch(()=>{});toast('Copiado para compartilhar!')}
+  else if(a==='fav'){S.fav=S.fav.includes(v)?S.fav.filter(x=>x!==v):[...S.fav,v];save();render()}
+  else if(a==='hide'){S.hide=S.hide.includes(v)?S.hide.filter(x=>x!==v):[...S.hide,v];save();render()}
+  else if(a==='block'){if(!S.blocked.includes(v))S.blocked.push(v);sh=null;save();render();toast('Usuário bloqueado.')}
+  else if(a==='unblock'){S.blocked=S.blocked.filter(x=>x!==v);save();render()}
+  else if(a==='den'){toast('Denúncia registrada no protótipo.')}
+  else if(a==='cfav'){const c=S.cards.find(x=>x.id==v);if(c){c.fav=!c.fav;save();render()}}
+  else if(a==='cpub'){const c=S.cards.find(x=>x.id==v);if(c){c.pub=!c.pub;save();render()}}
+  else if(a==='cdel'){S.cards=S.cards.filter(x=>x.id!=v);sh=null;save();render()}
+  else if(a==='plike'){const p=Pl(v);if(p){p.liked=!p.liked;p.likes+=p.liked?1:-1;save();render()}}
+  else if(a==='psave'){const p=Pl(v);if(p){p.save=!p.save;save();render()}}
+  else if(a==='ppub'){const p=Pl(v);if(p){p.pub=!p.pub;save();render()}}
+  else if(a==='pdel'){S.pl=S.pl.filter(x=>x.id!=v);sh=null;save();render()}
+  else if(a==='up'){const[pid,i]=v.split(':').map(Number),p=Pl(pid);if(p&&i>0){[p.m[i-1],p.m[i]]=[p.m[i],p.m[i-1]];save();render()}}
+  else if(a==='join'){const g=S.groups.find(x=>x.n===v);if(g){g.in=!g.in;g.membros+=g.in?1:-1;save();render()}}
+  else if(a==='pin'){const c=chat();if(c){c.pin=!c.pin;save();render()}}
+  else if(a==='tema'){S.tema=v;save();render()}
+  else if(a==='priv'){S.priv=!S.priv;save();render()}
+  else if(a==='notif'){S.notif=!S.notif;save();render()}
+  else if(a==='notifcat'){S.notifs[v]=!S.notifs[v];save();render()}
+  else if(a==='sair'){localStorage.removeItem('kpopie2');S=JSON.parse(JSON.stringify(FIRST));sh=null;tab='inicio';render();toast('Sessã
+
+$('#app').addEventListener('submit',e=>{
+  const f=e.target.closest('form[data-f]');if(!f)return;
+  e.preventDefault();
+  const id=f.dataset.f,v=f.dataset.v,fd=new FormData(f);
+  if(id==='busca'){q=String(fd.get('q')||'').trim();render()}
+  else if(id==='ver'){ver=`<p class="mut">Revisão simulada para: ${esc(fd.get('t'))}</p>`;render()}
+  else if(id==='sug'){sh=null;toast('Sugestão enviada!');render()}
+  else if(id==='post'){
+    const file=fd.get('img'),t=String(fd.get('t')||'').trim();
+    const add=img=>{S.posts.unshift({id:Date.now(),a:S.u.nome,av:S.u.av,t,img,likes:0,liked:false,c:[]});sh=null;save();render();toast('Publicado!')};
+    if(file&&file.size){const r=new FileReader();r.onload=()=>add(r.result);r.readAsDataURL(file)}else add('');
+  }
+  else if(id==='coment'){const p=S.posts.find(x=>x.id==v);if(p){p.c.push(String(fd.get('t')||'').trim());save();render()}}
+  else if(id==='denuncia'){sh=null;toast('Denúncia enviada.');render()}
+  else if(id==='card'){
+    const file=fd.get('img'),c={id:Date.now(),g:fd.get('g'),i:fd.get('i'),e:fd.get('e'),pasta:fd.get('pasta')||'Minha coleção',fav:false,pub:fd.get('v')==='Público',img:''};
+    const done=()=>{S.cards.unshift(c);sh=null;save();render();toast('Photocard salvo!')};
+    if(file&&file.size){const r=new FileReader();r.onload=()=>done(c.img=r.result);r.readAsDataURL(file)}else done();
+  }
+  else if(id==='ev'){S.ev.push({t:fd.get('t'),d:fd.get('d'),k:fd.get('k')});sh=null;save();render();toast('Lembrete salvo!')}
+  else if(id==='pl'){S.pl.unshift({id:Date.now(),n:fd.get('n'),d:fd.get('d'),cap:fd.get('cap'),dono:S.u.nome,cat:fd.get('cat'),pub:fd.get('v')==='Pública',likes:0,liked:false,save:false,m:[],c:[]});sh=null;save();render();toast('Playlist criada!')}
+  else if(id==='musica'){const p=Pl(v);if(p){p.m.push({n:fd.get('n'),l:fd.get('l')});save();render()}}
+  else if(id==='plc'){const p=Pl(v);if(p){p.c.push({t:fd.get('t'),r:[]});save();render()}}
+  else if(id==='resp'){const[pid,ci]=v.split(':').map(Number),p=Pl(pid);if(p&&p.c[ci]){p.c[ci].r.push(fd.get('t'));sh={k:'pl',v:pid};save();render()}}
+  else if(id==='perfil'){S.u={...S.u,nome:fd.get('nome'),bio:fd.get('bio'),av:fd.get('av'),capa:fd.get('capa'),moldura:fd.get('moldura')};sh=null;save();render();toast('Perfil atualizado!')}
+  else if(id==='cores'){S.cores={ac:fd.get('ac'),bg:fd.get('bg'),card:fd.get('card')};save();render();toast('Cores aplicadas!')}
+  else if(id==='priv'){S.pedidos=fd.get('p');save();toast('Privacidade salva.')}
+  else if(id==='idioma'){S.idioma=fd.get('idioma');save();toast('Idioma salvo.')}
+  else if(id==='senha'){sh={k:'config'};render();toast('Senha atualizada (demonstração).')}
+  else if(id==='msg'){const c=chat();if(c){c.m.push({t:fd.get('t'),me:true,at:Date.now()});save();render()}}
+});
+
+render();
+</script>
 </body>
 </html>
 
